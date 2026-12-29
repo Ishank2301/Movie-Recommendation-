@@ -1,139 +1,20 @@
-# 🎬 Movie Recommendation System
+# Movie recommender
 
-A content-based movie recommendation system that suggests similar movies based on user input using **cosine similarity**. The system leverages the IMDb dataset and provides an interactive UI built with Streamlit.
+**[Live Demo](https://ishank2301.github.io/Movie-Recommendation-/)**
 
----
+Search 500 films and find the five nearest matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.
 
-## 🚀 Features
+Run the browser demo from the repository root with `python -m http.server 8080 --directory demo` and open [localhost:8080](http://localhost:8080). It uses HTML, CSS and JavaScript without a build step, server credentials or uploads. Publish the contents of `demo/` on GitHub Pages.
 
-* 🔍 Recommend movies based on similarity
-* 🎭 Content-based filtering using movie metadata
-* ⚡ Fast similarity computation using cosine similarity
-* 🖥️ Interactive UI with Streamlit
-* 📊 Clean and simple user experience
+For the Python 3.11 and Streamlit app, start in a clean virtual environment.
 
----
-
-## 🧠 How It Works
-
-1. **Data Collection**
-
-   * Uses the IMDb dataset containing movie metadata (title, genres, keywords, etc.)
-
-2. **Preprocessing**
-
-   * Combine important features (genres, overview, cast, etc.)
-   * Text cleaning and transformation
-
-3. **Feature Extraction**
-
-   * Convert text data into numerical vectors using techniques like CountVectorizer / TF-IDF
-
-4. **Similarity Computation**
-
-   * Apply cosine similarity to compute similarity scores between movies
-
-5. **Recommendation**
-
-   * Based on user input, the system retrieves top N most similar movies
-
----
-
-## 🛠️ Tech Stack
-
-* Python
-* Pandas & NumPy
-* Scikit-learn
-* Streamlit
-
----
-
-## 📂 Project Structure
-
-```
-movie-recommendation/
-│
-├── data/
-│   └── imdb_dataset.csv
-│
-├── model/
-│   └── similarity.pkl
-│
-├── app.py
-├── main.py
-├── requirements.txt
-└── README.md
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
----
+No environment variables are required. Set `TMDB_API_KEY` on the Streamlit server to show optional posters. Keep it out of Git and the public demo. Run `python -m unittest` to test the ranking.
 
-## ▶️ How to Run
+This compact edition uses 500 films selected by vote count from the [larger catalog](https://github.com/Ishank2301/Movie-Recommendation-System).
 
-1. Clone the repository:
-
-```
-git clone https://github.com/your-username/movie-recommendation.git
-cd movie-recommendation
-```
-
-2. Install dependencies:
-
-```
-pip install -r requirements.txt
-```
-
-3. Run the app:
-
-```
-streamlit run app.py
-```
-
----
-
-## 💡 Example
-
-* Input: *Inception*
-* Output:
-
-  * Interstellar
-  * The Prestige
-  * Shutter Island
-  * The Matrix
-
----
-
-## 📊 Results
-
-* Efficient recommendation using cosine similarity
-* Handles large datasets with fast response time
-* Provides relevant and meaningful movie suggestions
-
----
-
-## 🔮 Future Improvements
-
-* 🎯 Hybrid recommendation system (content + collaborative filtering)
-* 🌐 Deployment on cloud (AWS / Render / HuggingFace Spaces)
-* 🎥 Add movie posters using external APIs
-* ⭐ User-based personalization
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to fork the repo and submit a pull request.
-
----
-
-## 📜 License
-
-This project is licensed under the MIT License.
-
----
-
-## 🙌 Acknowledgements
-
-* IMDb Dataset
-* Scikit-learn documentation
-* Streamlit community
-
+This product uses the TMDB API but is not endorsed or certified by TMDB.

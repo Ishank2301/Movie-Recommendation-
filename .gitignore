@@ -63,3 +63,7 @@ dist/
 # Cache
 
 .cache/
+
+.env
+.streamlit/secrets.toml
+__pycache__/
