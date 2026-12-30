@@ -18,7 +18,7 @@ For hosting, build `Dockerfile.service` and mount a writable persistent volume a
 
 The previous Pages link below serves the static version. It is separate from the server build.
 
-**[Static version](https://ishank2301.github.io/Movie-Recommendation-/)**
+**Local offline edition**
 
 Search 500 films and find the five nearest matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.
 
