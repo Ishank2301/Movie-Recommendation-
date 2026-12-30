@@ -1,5 +1,17 @@
 # Movie recommender
 
+## Server deployment
+
+Search and similarity queries run on a SQLite index of the repository’s TMDB metadata. The first boot creates the index. Later boots refresh it when the catalog changes. No API key is required for matching. The server never loads JavaScript into an execution engine.
+
+Use Python 3.12. Run `python -m pip install -r requirements-api.txt`, then `python -m uvicorn service:app --no-access-log`. Visit [the client](http://127.0.0.1:8000/) and [database health](http://127.0.0.1:8000/api/health). The client uses same-origin API routes. It has no offline fallback.
+
+For hosting, build `Dockerfile.service` and mount a writable persistent volume at `/data` owned by UID 10001. Set `APP_DB` to the database path and `PORT` to the listening port. Use HTTPS, enforce a request body limit and rate limits at the proxy, disable request body logging, and keep separate storage per environment. No credentials belong in client files.
+
+## Legacy browser version and training notes
+
+The previous Pages link below serves the static version. It is separate from the server build.
+
 **[Live Demo](https://ishank2301.github.io/Movie-Recommendation-/)**
 
 Search 500 films and find the five nearest matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.

@@ -1,0 +1,11 @@
+FROM python:3.12-slim
+WORKDIR /srv/app
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt && mkdir /data && chown 10001 /data
+COPY service.py ./
+COPY client/ client/
+COPY recommender.py ./
+COPY demo/data.js demo/style.css demo/
+ENV APP_DB=/data/application.sqlite3
+USER 10001
+CMD ["sh","-c","exec python -m uvicorn service:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

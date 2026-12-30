@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>What to watch next · Movie matches</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><strong>Movie matches</strong><a href="https://github.com/Ishank2301/Movie-Recommendation-">View source ↗</a></header>
+  <main>
+    <h1>What to watch next</h1>
+    <p>Search 500 films and see which titles share the most metadata. The scores measure cosine similarity, independent of audience ratings.</p>
+    <article>
+      <form id="controls">
+        <div class="fields"><label class="wide">Search titles<input type="search" maxlength="120" id="query" placeholder="e.g. Inception" autocomplete="off"></label>
+          <label class="wide">Choose a movie<select id="movie" required></select></label></div>
+        <button>Find similar movies →</button>
+      </form>
+      <section aria-live="polite">
+        <h2>Closest matches</h2>
+        <div id="results">Loading…</div>
+        <noscript>Please enable JavaScript for this interactive demo.</noscript>
+      </section>
+    </article>
+    <footer>Metadata from the TMDB Movies Dataset. This product uses the TMDB API but is not endorsed or certified by TMDB. Search and matching use the indexed server catalog.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
