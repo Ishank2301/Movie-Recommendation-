@@ -1,6 +1,12 @@
 # Movie recommender
 
-## Server deployment
+**[Live application](https://ishank-film-matches.vercel.app/)** · [Database health](https://ishank-film-matches.vercel.app/api/health)
+
+The production client calls FastAPI on its own HTTPS origin. It reads the indexed film catalog from an immutable SQLite database. The hosted release stores no submissions or predictions. Refresh the database by rebuilding the release when the source changes. No environment credentials are needed.
+
+Install `requirements-api.txt`, run `python prepare_release.py ../server-release` with a new destination, then run `python -m uvicorn main:app` from that directory to preview. Deploy only that directory to the existing Vercel project. The database, client and API ship together.
+
+## Self-hosted service
 
 Search and similarity queries run on a SQLite index of the repository’s TMDB metadata. The first boot creates the index. Later boots refresh it when the catalog changes. No API key is required for matching. The server never loads JavaScript into an execution engine.
 
@@ -12,7 +18,7 @@ For hosting, build `Dockerfile.service` and mount a writable persistent volume a
 
 The previous Pages link below serves the static version. It is separate from the server build.
 
-**[Live Demo](https://ishank2301.github.io/Movie-Recommendation-/)**
+**[Static version](https://ishank2301.github.io/Movie-Recommendation-/)**
 
 Search 500 films and find the five nearest matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.
 
