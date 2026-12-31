@@ -6,6 +6,15 @@ The production client calls FastAPI on its own HTTPS origin. It reads the indexe
 
 Install `requirements-api.txt`, run `python prepare_release.py ../server-release` with a new destination, then run `python -m uvicorn main:app` from that directory to preview. Deploy only that directory to the existing Vercel project. The database, client and API ship together.
 
+## Next-stage engineering plan
+
+[Engineering roadmap](ROADMAP.md) · Planned work and release criteria
+
+1. **Hardening.** Compare the SQL and Python rankings for all 500 titles, including tied scores and empty matches.
+2. **Infrastructure and CI/CD.** Separate indexing from serving and test the container and immutable Vercel release together.
+3. **Observability and benchmarks.** Benchmark every title and report ranking agreement, empty lists and latency per mode.
+4. **Feature expansion.** Explain each match and let users compare genre, director and combined rankings.
+
 ## Self-hosted service
 
 Search and similarity queries run on a SQLite index of the repository’s TMDB metadata. The first boot creates the index. Later boots refresh it when the catalog changes. No API key is required for matching. The server never loads JavaScript into an execution engine.
@@ -16,13 +25,13 @@ For hosting, build `Dockerfile.service` and mount a writable persistent volume a
 
 ## Legacy browser version and training notes
 
-The previous Pages link below serves the static version. It is separate from the server build.
+The previous Pages address redirects to the hosted API client. The following instructions describe the local version.
 
 **Local offline edition**
 
-Search 500 films and find the five nearest matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.
+Search 500 films and find up to five matches by cosine similarity over genre, director and keyword sets. Both apps read the same public TMDB metadata from `demo/data.js`. They require no pickle files.
 
-Run the browser demo from the repository root with `python -m http.server 8080 --directory demo` and open [localhost:8080](http://localhost:8080). It uses HTML, CSS and JavaScript without a build step, server credentials or uploads. Publish the contents of `demo/` on GitHub Pages.
+Run the browser demo from the repository root with `python -m http.server 8080 --directory demo` and open [localhost:8080](http://localhost:8080). It uses HTML, CSS and JavaScript without a build step, server credentials or uploads.
 
 For the Python 3.11 and Streamlit app, start in a clean virtual environment.
 
@@ -31,7 +40,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-No environment variables are required. Set `TMDB_API_KEY` on the Streamlit server to show optional posters. Keep it out of Git and the public demo. Run `python -m unittest` to test the ranking.
+No environment variables are required. Set `TMDB_API_KEY` on the Streamlit server to show optional posters. Keep it out of Git and the public demo. Run `python -m unittest test_recommender` for ranking tests. Install `python -m pip install -r requirements-api.txt httpx` and run `python test_service.py` separately for HTTP smoke checks.
 
 This compact edition uses 500 films selected by vote count from the [larger catalog](https://github.com/Ishank2301/Movie-Recommendation-System).
 
