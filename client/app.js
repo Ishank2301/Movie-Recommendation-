@@ -8,7 +8,7 @@ async function refresh(search) {
   const signal = (current = new AbortController()).signal
   async function get(path) {
     const r = await fetch(path, {signal})
-    if (!r.ok) throw Error('API unavailable')
+    if (!r.ok) throw Error(r.status === 404 ? 'stale' : 'API unavailable')
     return r.json()
   }
   results.textContent = 'Searching…'
@@ -22,7 +22,7 @@ async function refresh(search) {
     if (movie.disabled) { results.textContent = 'No titles found. Try another search.'; return }
     const metric = ['all','genres','director'][mode?.selectedIndex || 0]
     const rows = await get('/api/films/' + movie.value + '/matches?mode=' + metric)
-    results.textContent = rows.length ? '' : 'No matches for this selection.'
+    results.textContent = rows.length ? '' : 'This film has no shared tags in this mode. Try another matching mode.'
     for (const item of rows) {
       const line = document.createElement('div')
       line.className = 'row'
@@ -33,7 +33,11 @@ async function refresh(search) {
       results.append(line)
     }
   } catch (e) {
-    if (!signal.aborted) results.textContent = 'Could not load matches. Please retry.'
+    if (signal.aborted) return
+    if (e.message === 'stale') {
+      movie.disabled = true
+      results.textContent = 'This title is no longer available. Search again to refresh the catalog.'
+    } else results.textContent = 'Could not load matches. Please retry.'
   }
 }
 el('query').oninput = () => { current?.abort(); clearTimeout(timer); timer=setTimeout(()=>refresh(true),200) }

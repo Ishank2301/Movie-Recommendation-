@@ -30,22 +30,30 @@ def script():
     return FileResponse(ROOT / "client/app.js")
 
 
-from recommender import catalog
+from recommender import catalog, tokens, TOKENIZER_VERSION
 
 
-def tokens(row, mode):
-    title, movie_id, genres, director, keywords = row
-    tags = set(re.findall("[a-z0-9_]+", genres.lower())) if mode != "director" else set()
-    if mode != "genres" and director:
-        tags.add("@" + director)
-    if mode == "all":
-        tags.update("#" + k for k in re.findall("[a-z0-9_]+", keywords.lower()))
-    return tags
+SCHEMA_VERSION = 2
+
+
+def validate(items):
+    titles, ids = set(), set()
+    for row in items:
+        title, key, *_ = row
+        if (len(row) != 5 or not isinstance(title, str) or not title.strip()
+                or title.strip().casefold() in titles or type(key) is not int
+                or not 0 < key <= 2**53 - 1 or key in ids):
+            raise ValueError("Invalid or duplicate film ID or title")
+        titles.add(title.strip().casefold())
+        ids.add(key)
+    if not ids:
+        raise ValueError("Empty film catalog")
 
 
 def populate():
     # Source rows are the repository's original public TMDB metadata.
     items = catalog()
+    validate(items)
     with closing(connect()) as db, db:
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("CREATE TABLE IF NOT EXISTS films (id INTEGER PRIMARY KEY, title TEXT, name TEXT)")
@@ -55,13 +63,14 @@ def populate():
         db.execute("CREATE TABLE IF NOT EXISTS counts (mode TEXT, film INTEGER, n INTEGER, PRIMARY KEY(mode,film))")
         db.execute("CREATE TABLE IF NOT EXISTS version (digest TEXT)")
         import hashlib
-        digest = hashlib.sha256(json.dumps(items).encode()).hexdigest()
+        digest = hashlib.sha256(json.dumps([SCHEMA_VERSION, TOKENIZER_VERSION, items]).encode()).hexdigest()
         db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT 1 FROM version WHERE digest=?", (digest,)).fetchone():
             return
         for table in ("version", "films", "tags", "counts"):
             db.execute("DELETE FROM " + table)
-        for idx, row in enumerate(items):
+        for row in items:
+            idx = row[1]
             db.execute("INSERT INTO films VALUES (?, ?, ?)", (idx, row[0], row[0].casefold()))
             for mode in ("all", "genres", "director"):
                 words = tokens(row, mode)
@@ -88,11 +97,11 @@ def health():
 
 
 @app.get("/api/films")
-def search(q: str = Query(default="", max_length=120)):
+def search(q: str = Query(default="", max_length=120), page: int = Query(0, ge=0, le=100000)):
     with closing(connect()) as db:
         return [dict(id=i, title=t) for i, t in db.execute(
-            "SELECT id,title FROM films WHERE instr(name,?) ORDER BY name LIMIT 100",
-            (q.strip().casefold(),))]
+            "SELECT id,title FROM films WHERE instr(name,?) ORDER BY name,id LIMIT 100 OFFSET ?",
+            (q.strip().casefold(),page * 100))]
 
 
 @app.get("/api/films/{film}/matches")
@@ -101,11 +110,13 @@ def matches(film: int, mode: str = Query(default="all", pattern="^(all|genres|di
         size = db.execute("SELECT n FROM counts WHERE mode=? AND film=?", (mode, film)).fetchone()
         if not size:
             raise HTTPException(404, "Unknown title")
+        if not size[0]:
+            return []
         query = """
             SELECT f.title, COUNT(*) AS overlap, c.n
             FROM tags a JOIN tags b ON a.mode=b.mode AND a.tag=b.tag AND b.film!=a.film
             JOIN films f ON f.id=b.film JOIN counts c ON c.mode=b.mode AND c.film=b.film
-            WHERE a.mode=? AND a.film=? GROUP BY f.id
-            ORDER BY 1.0 * COUNT(*) * COUNT(*) / c.n DESC, f.id LIMIT 5
+            WHERE a.mode=? AND a.film=? AND c.n>0 GROUP BY f.id
+            ORDER BY 1.0 * COUNT(*) * COUNT(*) / c.n DESC, f.name, f.id LIMIT 5
         """
         return [dict(title=t, score=n/math.sqrt(size[0]*k)) for t,n,k in db.execute(query,(mode,film))]
