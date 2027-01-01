@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      target: api
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  writable:
+    profiles: [index]
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      target: writable
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - catalog:/data
+volumes:
+  catalog: {}

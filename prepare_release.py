@@ -1,24 +1,28 @@
-import os, sys, shutil, sqlite3, tempfile, subprocess, json
+"""Build the index with the writable service and ship the immutable app."""
+from contextlib import closing
 from pathlib import Path
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
 
 src = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(exist_ok=False, parents=True)
-shutil.copytree(src/'client',out/'client')
-shutil.copyfile(src/'requirements-api.txt',out/'requirements.txt')
-db = out/'catalog.db'
-code = (src/'service.py').read_text(encoding='utf8')
-code = code.replace('return sqlite3.connect(DB, timeout=10)', 'return sqlite3.connect("file:" + str(ROOT / "catalog.db") + "?immutable=1&mode=ro", uri=True)')
-# Build the indexed database before shipping. Serverless instances only read it.
+(out / "client").mkdir()
+for name in ("index.html", "app.js"):
+    shutil.copyfile(src / "client" / name, out / "client" / name)
+for name, target in [("requirements-api.txt","requirements.txt"),("frozen.py","main.py"),
+                     ("movie_api.py","movie_api.py"),("demo/style.css","client/style.css")]:
+    shutil.copyfile(src / name, out / target)
+db = out / "catalog.db"
 subprocess.run([sys.executable, "-c", "import service"], cwd=src,
                env=dict(os.environ, APP_DB=str(db)), check=True)
-conn = sqlite3.connect(db)
-conn.execute("PRAGMA journal_mode=DELETE")
-assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-conn.close()
-shutil.copyfile(src/'demo/style.css',out/'client/style.css')
-code = code[:code.index("from recommender import catalog")] + code[code.index('@app.get("/style.css")'):]
-code = code.replace('ROOT / "demo/style.css"', 'ROOT / "client/style.css"')
-(out/"main.py").write_text(code, encoding="utf8")
-(out/".python-version").write_text("3.12")
-(out/"vercel.json").write_text(json.dumps({"framework":"fastapi","functions":{"main.py":{"includeFiles":"{catalog.db,client/**}"}}}))
+with closing(sqlite3.connect(db)) as conn:
+    conn.execute("PRAGMA journal_mode=DELETE")
+    assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert conn.execute("SELECT count(*) FROM source_revision").fetchone() == (1,)
+(out / ".python-version").write_text("3.12")
+(out / "vercel.json").write_text(json.dumps({"framework":"fastapi","functions":{"main.py":{"includeFiles":"{catalog.db,client/**}"}}}))

@@ -1,0 +1,97 @@
+name: Verified delivery
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: delivery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test tools
+        run: |
+          python -m pip install ruff httpx -r requirements-api.txt
+      - name: Test and assemble public artifact
+        run: |
+          ruff check --select E9,F63,F7,F82 service.py movie_api.py prepare_release.py frozen.py check_release.py
+          python -m unittest test_recommender test_index
+          python test_service.py
+          python prepare_release.py ../release
+          python prepare_release.py ../second-release
+          python compare_catalog.py
+      - name: Exercise the non-root image
+        run: |
+          docker compose config --quiet
+          docker compose up -d --wait --wait-timeout 120 api
+          python check_release.py http://127.0.0.1:8000
+          docker compose up -d --wait writable
+          python check_release.py http://127.0.0.1:8000 > frozen.json
+          python check_release.py http://127.0.0.1:8001 > live.json
+          diff frozen.json live.json
+          docker compose restart writable
+          docker compose up -d --wait writable
+          python check_release.py http://127.0.0.1:8001 > restarted.json
+          diff frozen.json restarted.json
+      - name: Show startup failures
+        if: failure()
+        run: docker compose logs --tail=60
+      - name: Remove isolated services
+        if: always()
+        run: docker compose down --volumes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: ../release/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VERCEL_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: ../release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install -g vercel@69.11.0
+      - name: Validate protected preview and ship identical assets with production settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -eu
+          test -n "$VERCEL_TOKEN"
+          test -n "$VERCEL_ORG_ID"
+          preview=$(vercel deploy ../release --yes --token "$VERCEL_TOKEN")
+          vercel curl /api/health --deployment "$preview" --token "$VERCEL_TOKEN" -- --fail --silent --show-error
+          python check_release.py "$preview" --protected
+          vercel deploy ../release --prod --yes --token "$VERCEL_TOKEN"
+          python check_release.py https://ishank-film-matches.vercel.app/

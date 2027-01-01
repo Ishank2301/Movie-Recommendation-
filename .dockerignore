@@ -1,0 +1,11 @@
+**
+!client/index.html
+!client/app.js
+!demo/data.js
+!demo/style.css
+!recommender.py
+!movie_api.py
+!frozen.py
+!requirements-api.txt
+!prepare_release.py
+!service.py
