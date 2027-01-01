@@ -8,11 +8,13 @@ The following work is planned. Complete each phase’s acceptance checks before 
 
 ## Phase 1 · Immediate hardening and technical debt
 
-- [ ] Use `recommender.py` as the reference for combined similarity. Share tag normalization with `service.py`. Fix the tie policy explicitly so a changed input order cannot silently change which equal-score film appears fifth.
-- [ ] Test missing director tags and stored zero counts. Return an empty list for an existing film with no matching tags and 404 for an unknown ID. Explain the difference in `client/app.js`.
-- [ ] Validate titles and IDs before import. Include tokenizer and schema versions in the refresh key, which currently depends on the source rows alone.
+- [x] Use `recommender.py` as the reference for combined similarity. Share tag normalization with `service.py`. Fix the tie policy explicitly so a changed input order cannot silently change which equal-score film appears fifth.
+- [x] Test missing director tags and stored zero counts. Return an empty list for an existing film with no matching tags and 404 for an unknown ID. Explain the difference in `client/app.js`.
+- [x] Validate titles and IDs before import. Include tokenizer and schema versions in the refresh key, which currently depends on the source rows alone.
 
 **Acceptance** Run every source title through combined mode. Compare scored neighbors with the reference to a tolerance of 0.000001, resolve ties consistently and reject self-matches or duplicate results.
+
+**Phase 1 verification** — Aligned film matching, tie handling, empty results and catalog refresh checks. 4 tests, release build and live API checks.
 
 ## Phase 2 · Production infrastructure and CI/CD
 
