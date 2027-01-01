@@ -51,10 +51,11 @@ jobs:
       - name: Remove isolated services
         if: always()
         run: docker compose down --volumes
+      - run: cp -R ../release delivery-output
       - uses: actions/upload-artifact@v4
         with:
           name: release
-          path: ../release/
+          path: delivery-output/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -75,7 +76,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release
-          path: ../release
+          path: delivery-output
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -90,8 +91,8 @@ jobs:
           set -eu
           test -n "$VERCEL_TOKEN"
           test -n "$VERCEL_ORG_ID"
-          preview=$(vercel deploy ../release --yes --token "$VERCEL_TOKEN")
+          preview=$(vercel deploy delivery-output --yes --token "$VERCEL_TOKEN")
           vercel curl /api/health --deployment "$preview" --token "$VERCEL_TOKEN" -- --fail --silent --show-error
           python check_release.py "$preview" --protected
-          vercel deploy ../release --prod --yes --token "$VERCEL_TOKEN"
+          vercel deploy delivery-output --prod --yes --token "$VERCEL_TOKEN"
           python check_release.py https://ishank-film-matches.vercel.app/
