@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Install test tools
         run: |
-          python -m pip install ruff httpx -r requirements-api.txt
+          python -m pip install ruff httpx requests -r requirements-api.txt
       - name: Test and assemble public artifact
         run: |
           ruff check --select E9,F63,F7,F82 service.py movie_api.py prepare_release.py frozen.py check_release.py
@@ -50,7 +50,7 @@ jobs:
         run: docker compose logs --tail=60
       - name: Remove isolated services
         if: always()
-        run: docker compose down --volumes
+        run: docker compose --profile index down --volumes
       - run: cp -R ../release delivery-output
       - uses: actions/upload-artifact@v4
         with:

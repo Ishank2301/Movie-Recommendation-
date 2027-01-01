@@ -11,7 +11,7 @@ COPY requirements-api.txt requirements-api.txt
 COPY prepare_release.py prepare_release.py
 COPY service.py service.py
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements-api.txt uvicorn
-RUN python prepare_release.py /release
+RUN pip install --no-index /wheels/*.whl && python prepare_release.py /release
 
 FROM python:3.12-slim-bookworm AS writable
 ENV PYTHONDONTWRITEBYTECODE=1 APP_DB=/data/catalog.db
