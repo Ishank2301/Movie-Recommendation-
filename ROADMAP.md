@@ -18,11 +18,17 @@ The following work is planned. Complete each phase’s acceptance checks before 
 
 ## Phase 2 · Production infrastructure and CI/CD
 
-- [ ] Replace string slicing of `service.py` in `prepare_release.py` with a shared app factory and separate writable and immutable connection settings. Keep the integrity check before packaging.
-- [ ] Convert `Dockerfile.service` into a multi-stage build with a dependency builder and a runtime running as UID 10001. Add `docker-compose.yml` to exercise both the writable `/data` volume and a read-only packaged catalog.
-- [ ] Add GitHub Actions for Ruff, `python -m unittest test_recommender`, `python test_service.py` with HTTPX installed, and a clean release build. Exercise all three modes on Vercel preview before promotion.
+- [x] Replace string slicing of `service.py` in `prepare_release.py` with a shared app factory and separate writable and immutable connection settings. Keep the integrity check before packaging.
+- [x] Convert `Dockerfile.service` into a multi-stage build with a dependency builder and a runtime running as UID 10001. Add `docker-compose.yml` to exercise both the writable `/data` volume and a read-only packaged catalog.
+- [x] Add GitHub Actions for Ruff, `python -m unittest test_recommender`, `python test_service.py` with HTTPX installed, and a clean release build. Exercise all three modes on Vercel preview before promotion.
 
 **Acceptance** From an empty volume the service builds 500 entries. Restarting with the same catalog preserves the ranking. The packaged version runs without writes. Roll back the API and database as a pair.
+
+**Phase 2 verification**
+
+Actions compared rankings in the immutable image and writable service before and after a restart. The protected preview and production passed health, search and all three recommendation modes. Rehearse restoring the API and catalog together.
+
+The release used the Vercel CLI. The optional Actions deployment job still needs repository settings and a production token.
 
 ## Phase 3 · Observability and benchmarking
 
